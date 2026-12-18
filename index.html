@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<title>Follower Tapper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#f4f4f5;font-family:Inter,-apple-system,system-ui,sans-serif;color:#161823}
+body{display:flex;align-items:center;justify-content:center}
+#app{position:relative;overflow:hidden;background:#fff;width:390px;height:844px;border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.15);display:flex;flex-direction:column}
+@media (max-width:500px){body{display:block;background:#fff}#app{width:100%;height:100dvh;border-radius:0;box-shadow:none}}
+button{font-family:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* nick screen */
+#nickScreen{flex:1;display:flex;flex-direction:column;padding:110px 24px calc(40px + env(safe-area-inset-bottom));gap:26px}
+.avatar{width:96px;height:96px;border-radius:50%;background:#e8e8ea;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+h1{margin:0;font-size:26px;line-height:1.2;font-weight:700;text-align:center}
+.sub{margin:8px 0 0;font-size:15px;color:#6b6b70;text-align:center}
+label{font-size:13px;font-weight:600;color:#6b6b70}
+.field{display:flex;align-items:center;gap:6px;height:54px;padding:0 6px 0 16px;border-radius:12px;background:#f1f1f2;border:1.5px solid #f1f1f2}
+.field:focus-within{border-color:#25f4ee;background:#fff}
+.field span{font-size:17px;font-weight:600}
+#nick{flex:1;min-width:0;border:0;background:transparent;font:600 17px Inter,sans-serif;color:#161823;outline:none}
+#paste{height:40px;padding:0 14px;border:0;border-radius:9px;background:#161823;color:#fff;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px}
+#paste:active{transform:scale(.95)}
+.hint{font-size:13px;color:#6b6b70}
+#continue{height:54px;border:0;border-radius:12px;background:#fe2c55;color:#fff;font-weight:600;font-size:17px;cursor:pointer}
+#continue:disabled{opacity:.4;cursor:not-allowed}
+
+/* tap screen */
+#tapScreen{flex:1;display:flex;flex-direction:column;padding-top:max(50px, env(safe-area-inset-top));position:relative}
+.top{display:flex;justify-content:center;height:44px;align-items:center}
+#switch{height:44px;padding:0 12px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;gap:4px;font-weight:700;font-size:17px}
+.profile{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px}
+.avwrap{position:relative;width:96px;height:96px}
+.plus{position:absolute;right:0;bottom:2px;width:26px;height:26px;border-radius:50%;background:#20d5ec;border:3px solid #fff;display:flex;align-items:center;justify-content:center}
+.nickline{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600}
+.stats{user-select:none;-webkit-user-select:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:280px;text-align:center;margin-top:6px}
+.stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px}
+.stat strong{font-size:19px;font-weight:700;display:inline-block}
+.stat span{font-size:12px;color:#6b6b70}
+#followersBtn{border:0;background:transparent;padding:0;cursor:pointer}
+.tapzone{flex:1;position:relative;display:flex;align-items:center;justify-content:center}
+#tapBtn{position:relative;z-index:1;width:136px;height:136px;border-radius:50%;border:1px solid #ececee;background:#fff;box-shadow:0 14px 34px rgba(22,24,35,.14),0 2px 6px rgba(22,24,35,.06);cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none}
+#tapBtn:active{box-shadow:0 4px 12px rgba(22,24,35,.12)}
+nav{height:calc(84px + env(safe-area-inset-bottom));padding:8px 6px calc(26px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;border-top:1px solid #ececee;background:#fff}
+nav button{border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#6b6b70;min-height:44px;padding:0}
+nav button.on{color:#161823;font-weight:700}
+.create{width:46px;height:30px;border-radius:9px;background:#161823;box-shadow:-3px 0 0 #25f4ee,3px 0 0 #fe2c55;display:flex;align-items:center;justify-content:center}
+
+/* effects */
+.press{animation:press .32s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes press{0%{transform:scale(.86)}55%{transform:scale(1.07)}100%{transform:scale(1)}}
+.bump{animation:bump .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes bump{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+.ring{position:absolute;left:50%;top:50%;width:136px;height:136px;border-radius:50%;border:3px solid;pointer-events:none;animation:ring .6s ease-out forwards}
+@keyframes ring{0%{transform:translate(-50%,-50%) scale(1);opacity:.7}100%{transform:translate(-50%,-50%) scale(2.1);opacity:0}}
+.heart{position:absolute;left:50%;top:50%;z-index:2;pointer-events:none;animation:burst .75s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.4);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1) rotate(var(--r));opacity:0}}
+.pop{position:absolute;top:calc(50% - 96px);z-index:3;pointer-events:none;white-space:nowrap;font-weight:800;text-shadow:0 2px 0 #fff,0 0 12px #fff;animation:fly .95s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes fly{0%{transform:translate(-50%,0) scale(.6);opacity:1}25%{transform:translate(-50%,-30px) scale(1.15);opacity:1}100%{transform:translate(-50%,-140px) scale(1);opacity:0}}
+#combo{position:absolute;left:50%;top:calc(50% + 92px);transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:#161823;color:#fff;font-size:15px;font-weight:800;letter-spacing:.02em;box-shadow:-3px 0 0 #25f4ee,3px 0 0 #fe2c55;white-space:nowrap}
+.comboA{animation:comboA .3s cubic-bezier(.2,.9,.3,1.4)}.comboB{animation:comboB .3s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes comboA{0%{transform:translateX(-50%) scale(1.5) rotate(-6deg)}100%{transform:translateX(-50%) scale(1) rotate(0)}}
+@keyframes comboB{0%{transform:translateX(-50%) scale(1.5) rotate(6deg)}100%{transform:translateX(-50%) scale(1) rotate(0)}}
+.badge{display:inline-block;animation:badgeIn .5s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes badgeIn{from{transform:scale(0) rotate(-90deg)}}
+#flyBadge{position:absolute;left:-10px;top:-10px;z-index:20;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(32,213,236,.45));transform:translate(var(--tx),var(--ty));animation:badgeFly 1.3s cubic-bezier(.45,0,.25,1) forwards}
+@keyframes badgeFly{0%{transform:translate(var(--sx),var(--sy)) scale(.3) rotate(-160deg);opacity:0}28%{transform:translate(var(--sx),var(--sy2)) scale(4.2) rotate(10deg);opacity:1}42%{transform:translate(var(--sx),var(--sy2)) scale(3.6) rotate(0);opacity:1}72%{transform:translate(var(--mx),var(--my)) scale(2.2) rotate(25deg);opacity:1}100%{transform:translate(var(--tx),var(--ty)) scale(1) rotate(0);opacity:1}}
+.conf{position:absolute;top:-20px;border-radius:2px;pointer-events:none;animation:fall 2.4s cubic-bezier(.25,.6,.4,1) forwards}
+@keyframes fall{from{transform:translateY(-40px) rotate(0)}to{transform:translateY(900px) rotate(540deg)}}
+@media (prefers-reduced-motion: reduce){.press,.bump,.ring,.heart,.pop,.comboA,.comboB,.badge,#flyBadge,.conf{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<section id="nickScreen">
+  <div class="avatar" style="align-self:center"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="38" r="16" fill="#b4b4b8"/><path d="M18 88c4-17 16-25 30-25s26 8 30 25" fill="#b4b4b8"/></svg></div>
+  <div><h1>Enter your username</h1><p class="sub">It will be shown on your profile</p></div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <label for="nick">Username</label>
+    <div class="field">
+      <span>@</span>
+      <input id="nick" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nickname">
+      <button id="paste" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>Paste</button>
+    </div>
+    <span class="hint">Paste inserts a random username</span>
+  </div>
+  <div style="flex:1"></div>
+  <button id="continue" type="button" disabled>Continue</button>
+</section>
+
+<section id="tapScreen" class="hidden">
+  <div class="top">
+    <button id="switch" type="button" aria-label="Switch account"><span class="nickText"></span><span class="badgeSlot"></span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#161823" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+  <div class="profile">
+    <div class="avwrap">
+      <div class="avatar"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="38" r="16" fill="#b4b4b8"/><path d="M18 88c4-17 16-25 30-25s26 8 30 25" fill="#b4b4b8"/></svg></div>
+      <div class="plus"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
+    </div>
+    <div class="nickline"><span class="nickText" id="nickUnder"></span><span class="badgeSlot"></span></div>
+    <div class="stats">
+      <div class="stat"><strong>0</strong><span>Following</span></div>
+      <button id="followersBtn" class="stat" type="button" aria-label="Followers — start over"><strong id="followers">0</strong><span>Followers</span></button>
+      <div class="stat"><strong id="likes">0</strong><span>Likes</span></div>
+    </div>
+  </div>
+  <div class="tapzone" id="tapzone">
+    <button id="tapBtn" type="button" aria-label="Tap">
+      <svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.5V3.5c1 2.6 3.2 3.6 5.5 4.6" fill="none" stroke="#161823" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="8.6" cy="17.8" rx="3.6" ry="2.9" transform="rotate(-20 8.6 17.8)" fill="#161823"/></svg>
+    </button>
+    <span id="combo" class="hidden"></span>
+  </div>
+  <nav aria-label="Main menu">
+    <button type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b6b70" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V20h-5v-6h-6v6H4z"/></svg>Home</button>
+    <button type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b6b70" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.5-4 3-6 6-6s5.5 2 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3 2.6 3.3 6"/></svg>Friends</button>
+    <button type="button" aria-label="Create"><span class="create"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <button type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b6b70" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Inbox</button>
+    <button type="button" class="on" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="#161823" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-5 4-7.5 8-7.5s7.4 2.5 8 7.5z"/></svg>Profile</button>
+  </nav>
+</section>
+</div>
+
+<script>
+(() => {
+  // ===== settings =====
+  const GOAL = 10000;      // followers needed for the check mark
+  const PER_TAP = 1000;    // followers per tap (randomised 0.8x–1.3x, plus combo bonus)
+  const KEY = 'followerTapper';
+
+  const $ = (id) => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const BADGE = '<svg width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="Verified account"><circle cx="12" cy="12" r="11" fill="#20d5ec"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const HEART = 'M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.2 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.8 0 6 3.8 4.5 7.3C19.5 16.4 12 21 12 21z';
+
+  let st = { nick: '', followers: 0, likes: 0 };
+  let shown = 0, raf = 0, combo = 0, lastTap = 0, comboFlip = false, comboTimer = 0, flying = false;
+
+  const fmt = (n) => n < 1e3 ? String(n) : n < 1e6 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K'
+    : n < 1e9 ? (n / 1e6).toFixed(1).replace('.0', '') + 'M' : (n / 1e9).toFixed(1).replace('.0', '') + 'B';
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  const clear = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+  const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const spawn = (parent, html, life) => {
+    const t = document.createElement('template'); t.innerHTML = html.trim();
+    const el = t.content.firstChild; parent.appendChild(el);
+    setTimeout(() => el.remove(), life); return el;
+  };
+
+  // ===== nick screen =====
+  const nickInput = $('nick'), cont = $('continue');
+  const clean = (v) => String(v || '').replace(/^@+/, '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 24);
+  const syncNick = () => { cont.disabled = !nickInput.value; };
+  nickInput.addEventListener('input', () => { const c = clean(nickInput.value); if (c !== nickInput.value) nickInput.value = c; syncNick(); });
+  nickInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && nickInput.value) start(nickInput.value); });
+  $('paste').addEventListener('click', () => {
+    const a = ['bob','kot','lil','mr','dark','sweet','max','neo','sky','zay','vibe','luna','kira','tima','sasha'];
+    const b = ['ch1k','star','wave','boss','pro','fox','ice','mood','rush','cat','zero','king','baby','ghost'];
+    const pick = (l) => l[Math.floor(Math.random() * l.length)];
+    nickInput.value = pick(a) + pick(['_', '.', '']) + pick(b) + Math.floor(Math.random() * 99 + 1);
+    syncNick();
+  });
+  cont.addEventListener('click', () => { if (nickInput.value) start(nickInput.value); });
+
+  function start(n) {
+    st = { nick: n, followers: 0, likes: 0 }; shown = 0; combo = 0; save(); showTap();
+  }
+
+  // ===== tap screen =====
+  function renderBadges() {
+    const on = st.followers >= GOAL && !flying;
+    document.querySelectorAll('.badgeSlot').forEach((s) => {
+      if (on && !s.innerHTML) s.innerHTML = '<span class="badge">' + BADGE + '</span>';
+      if (!on) s.innerHTML = '';
+    });
+  }
+  function renderCounts() {
+    const f = $('followers');
+    f.textContent = fmt(shown);
+    f.style.color = shown > 0 ? '#fe2c55' : '#161823';
+    $('likes').textContent = fmt(st.likes);
+  }
+  function showTap() {
+    $('nickScreen').classList.add('hidden'); $('tapScreen').classList.remove('hidden');
+    document.querySelectorAll('.nickText').forEach((e) => e.textContent = '@' + st.nick);
+    shown = st.followers; renderCounts(); renderBadges(); $('combo').classList.add('hidden');
+  }
+  function showNick(keepNick) {
+    cancelAnimationFrame(raf); flying = false;
+    document.querySelectorAll('#flyBadge,.conf,.heart,.ring,.pop').forEach((e) => e.remove());
+    $('tapScreen').classList.add('hidden'); $('nickScreen').classList.remove('hidden');
+    nickInput.value = keepNick ? st.nick : ''; syncNick();
+  }
+  $('switch').addEventListener('click', () => { clear(); showNick(true); });
+  $('followersBtn').addEventListener('click', () => { clear(); st = { nick: '', followers: 0, likes: 0 }; showNick(false); });
+
+  function countTo(to) {
+    cancelAnimationFrame(raf);
+    const from = shown, t0 = performance.now(), d = 380;
+    const step = (t) => {
+      const e = Math.min(1, (t - t0) / d);
+      shown = Math.round(from + (to - from) * (1 - Math.pow(1 - e, 3)));
+      renderCounts();
+      if (e < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  function badgeFlight() {
+    const root = $('tapScreen'), r = root.getBoundingClientRect();
+    const b = $('tapBtn').getBoundingClientRect(), n = $('nickUnder').getBoundingClientRect();
+    const sx = b.left + b.width / 2 - r.left, sy = b.top + b.height / 2 - r.top;
+    const tx = n.right - r.left + 2, ty = n.top + n.height / 2 - r.top;
+    const vars = { sx, sy, sy2: sy - 30, mx: (sx + tx) / 2 + 70, my: Math.min(sy, ty) + (sy - ty) * 0.35, tx, ty };
+    const el = spawn(root, '<svg id="flyBadge" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#20d5ec"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>', 1500);
+    Object.entries(vars).forEach(([k, v]) => el.style.setProperty('--' + k, Math.round(v) + 'px'));
+    flying = true;
+    const land = () => { if (!flying) return; flying = false; el.remove(); renderBadges(); confetti(); };
+    el.addEventListener('animationend', land);
+    setTimeout(land, 1400);
+  }
+
+  function confetti() {
+    const app = $('app'), colors = ['#fe2c55', '#25f4ee', '#161823'];
+    for (let i = 0; i < 46; i++) {
+      const w = 5 + Math.random() * 5, h = 8 + Math.random() * 8;
+      spawn(app, `<span class="conf" style="left:${Math.random() * 100}%;width:${w}px;height:${h}px;background:${colors[i % 3]};animation-delay:${(Math.random() * 0.6).toFixed(2)}s"></span>`, 3400);
+    }
+  }
+
+  $('tapBtn').addEventListener('click', () => {
+    const now = Date.now();
+    combo = now - lastTap < 450 ? combo + 1 : 1;
+    lastTap = now;
+    const mult = 1 + Math.min(combo, 20) * 0.05;
+    const inc = Math.round(PER_TAP * (0.8 + Math.random() * 0.5) * mult);
+    const before = st.followers;
+    st.followers += inc;
+    st.likes += Math.floor(Math.random() * Math.max(2, inc / 6));
+    save();
+    const crossed = before < GOAL && st.followers >= GOAL;
+    if (navigator.vibrate) navigator.vibrate(8);
+
+    if (reduce.matches) {
+      shown = st.followers; renderCounts(); renderBadges(); return;
+    }
+    const zone = $('tapzone');
+    restart($('tapBtn'), 'press');
+    restart($('followers'), 'bump');
+    spawn(zone, `<span class="ring" style="border-color:${combo % 2 ? '#fe2c55' : '#25f4ee'}"></span>`, 700);
+    spawn(zone, `<span class="pop" style="left:calc(50% + ${Math.round(Math.random() * 110 - 55)}px);font-size:${combo >= 5 ? 26 : 21}px;color:${combo % 2 ? '#fe2c55' : '#161823'}">+${fmt(inc)}</span>`, 1000);
+    for (let j = 0; j < 6; j++) {
+      const ang = (j / 6) * Math.PI * 2 + Math.random() * 0.8, dist = 95 + Math.random() * 70, size = Math.round(14 + Math.random() * 12);
+      spawn(zone, `<svg class="heart" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="--dx:${Math.round(Math.cos(ang) * dist)}px;--dy:${Math.round(Math.sin(ang) * dist - 30)}px;--r:${Math.round(Math.random() * 80 - 40)}deg"><path d="${HEART}" fill="${j % 2 ? '#25f4ee' : '#fe2c55'}"/></svg>`, 800);
+    }
+    const c = $('combo');
+    if (combo >= 3) {
+      c.textContent = 'COMBO x' + combo; c.classList.remove('hidden');
+      comboFlip = !comboFlip; c.classList.remove('comboA', 'comboB'); void c.offsetWidth; c.classList.add(comboFlip ? 'comboA' : 'comboB');
+    }
+    clearTimeout(comboTimer);
+    comboTimer = setTimeout(() => { combo = 0; c.classList.add('hidden'); }, 900);
+    countTo(st.followers);
+    if (crossed) badgeFlight();
+  });
+
+  // ===== restore saved progress =====
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d && d.nick) { st = d; showTap(); }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
